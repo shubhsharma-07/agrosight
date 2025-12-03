@@ -340,4 +340,4 @@ For support and questions:
 
 ---
 
-**AgroSight** - Revolutionizing agriculture through satellite technology and data-driven insights. 
+**AgroSight** - Revolutionizing agriculture through satellite technology and data-driven insights. # agrosight
