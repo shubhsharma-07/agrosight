@@ -1,0 +1,171 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String?  // Optional since we're using Supabase Auth
+  role      UserRole @default(FARMER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  farms     Farm[]
+  alerts    Alert[]
+  reports   Report[]
+
+  @@map("users")
+}
+
+model Farm {
+  id          String   @id @default(cuid())
+  name        String
+  location    Json     // { lat: number, lng: number }
+  area        Float    // in acres
+  cropType    String
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fields      Field[]
+  alerts      Alert[]
+  reports     Report[]
+
+  @@map("farms")
+}
+
+model Field {
+  id          String      @id @default(cuid())
+  name        String
+  farmId      String
+  coordinates Json        // Array of { lat: number, lng: number }
+  area        Float       // in acres
+  cropType    String
+  health      FieldHealth @default(HEALTHY)
+  ndvi        Float?      // Normalized Difference Vegetation Index
+  lastScan    DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  farm        Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  alerts      Alert[]
+  satelliteData SatelliteData[]
+
+  @@map("fields")
+}
+
+model SatelliteData {
+  id          String   @id @default(cuid())
+  fieldId     String
+  timestamp   DateTime
+  ndvi        Float
+  evi         Float?    // Enhanced Vegetation Index
+  nir         Float?    // Near Infrared
+  red         Float?    // Red band
+  blue        Float?    // Blue band
+  green       Float?    // Green band
+  cloudCover  Float     // Cloud cover percentage
+  source      String    // Satellite source (e.g., "Sentinel-2", "Landsat-8")
+  imageUrl    String?   // URL to satellite image
+  createdAt   DateTime  @default(now())
+
+  // Relations
+  field       Field     @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@map("satellite_data")
+}
+
+model Alert {
+  id          String      @id @default(cuid())
+  fieldId     String?
+  farmId      String?
+  userId      String?
+  type        AlertType
+  severity    AlertSeverity
+  message     String
+  coordinates Json?       // { lat: number, lng: number }
+  isRead      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+
+  // Relations
+  field       Field?      @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  farm        Farm?       @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  user        User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("alerts")
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  farmId      String?
+  userId      String?
+  title       String
+  content     Json     // Report data
+  type        String   // "weekly", "monthly", "custom"
+  startDate   DateTime
+  endDate     DateTime
+  createdAt   DateTime @default(now())
+
+  // Relations
+  farm        Farm?    @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+model WeatherData {
+  id          String   @id @default(cuid())
+  location    Json     // { lat: number, lng: number }
+  temperature Float
+  humidity    Float
+  precipitation Float
+  windSpeed   Float
+  windDirection Float
+  pressure    Float
+  timestamp   DateTime
+  createdAt   DateTime @default(now())
+
+  @@map("weather_data")
+}
+
+enum UserRole {
+  ADMIN
+  FARMER
+  ANALYST
+}
+
+enum FieldHealth {
+  HEALTHY
+  WARNING
+  CRITICAL
+}
+
+enum AlertType {
+  DISEASE_DETECTED
+  STRESS_PATTERN
+  IRRIGATION_NEEDED
+  FERTILIZER_NEEDED
+  HARVEST_READY
+  WEATHER_WARNING
+  PEST_DETECTED
+}
+
+enum AlertSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+} 
